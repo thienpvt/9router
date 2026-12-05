@@ -6,6 +6,34 @@ const CODEX_CLI_VERSION = "0.167.1";
 const GPT_6_LITE_THINKING_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 const GPT_6_2_THINKING_LEVELS = [...GPT_6_LITE_THINKING_LEVELS, "ultra"];
 
+// Codex CLI catalog entries advertising additional_speed_tiers: ["fast"];
+// a -fast model id opts into the same "priority" service tier.
+const FAST_MODEL_IDS = new Set([
+  "gpt-6.2-sol", "gpt-6.2-sol[1m]", "gpt-6.2-astra", "gpt-6.2-astra[1m]",
+  "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra", "gpt-6-astra[1m]",
+  "gpt-6-sol", "gpt-6-sol[1m]", "gpt-6-luna", "gpt-6-luna[1m]",
+  "gpt-5.6-sol", "gpt-5.6-sol[1m]", "gpt-5.6-sol-review",
+  "gpt-5.6-terra", "gpt-5.6-terra[1m]", "gpt-5.6-terra-review",
+  "gpt-5.6-luna", "gpt-5.6-luna[1m]", "gpt-5.6-luna-review",
+  "codex-auto-review",
+]);
+
+function withCodexFastModels(models) {
+  return models.flatMap((model) => {
+    if (!FAST_MODEL_IDS.has(model.id)) return [model];
+    return [
+      model,
+      {
+        ...model,
+        id: `${model.id}-fast`,
+        upstreamModelId: model.upstreamModelId || model.id,
+        name: `${model.name} Fast`,
+        serviceTier: "priority",
+      },
+    ];
+  });
+}
+
 export default {
   id: "codex",
   priority: 30,
@@ -57,7 +85,7 @@ export default {
       resetCreditsConsumeUrl: "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits/consume",
     },
   },
-  models: [
+  models: withCodexFastModels([
 // GPT 6.2 needs a Codex client identity >= 0.166.0 (the backend rejects older versions).
     { id: "gpt-6.2-sol", name: "GPT 6.2 Sol", responsesLite: true, thinkingLevels: GPT_6_2_THINKING_LEVELS },
     { id: "gpt-6.2-sol[1m]", name: "GPT 6.2 Sol (extended context)", upstreamModelId: "gpt-6.2-sol", responsesLite: true, thinkingLevels: GPT_6_2_THINKING_LEVELS },
@@ -99,7 +127,7 @@ export default {
     { id: "transcribe", name: "Codex Transcription", kind: "stt", params: ["response_format"], responseFormats: ["json", "text"] },
     // gpt-5.5-image / gpt-5.4-image / gpt-5.3-image removed alongside base models.
     // gpt-5.6-{sol,terra,luna}-image removed: superseded by gpt-6-sol-image.
-  ],
+  ]),
   serviceKinds: ["llm","image","stt"],
   imageConfig: { baseUrl: "https://chatgpt.com/backend-api/codex/images/generations" },
   sttConfig: {
