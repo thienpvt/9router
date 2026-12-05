@@ -42,3 +42,43 @@ describe("Codex fast model registry", () => {
     }
   });
 });
+
+describe("Codex fast tier injection", () => {
+  const credentials = { connectionId: "fixture", accessToken: "fixture-token" };
+
+  it.each([
+    ["gpt-6.1-sol-fast", "gpt-6.1-sol"],
+    ["gpt-6.2-sol[1m]-fast", "gpt-6.2-sol"],
+    ["gpt-5.6-sol-review-fast", "gpt-5.6-sol"],
+  ])("sends %s as %s with priority tier", (requested, upstream) => {
+    const body = new CodexExecutor().transformRequest(
+      requested,
+      { model: requested, input: "hi", service_tier: "flex" },
+      true,
+      credentials
+    );
+    expect(body.model).toBe(upstream);
+    expect(body.service_tier).toBe("priority");
+  });
+
+  it("does not inject a tier for the base model", () => {
+    const body = new CodexExecutor().transformRequest(
+      "gpt-6.1-sol",
+      { model: "gpt-6.1-sol", input: "hi" },
+      true,
+      credentials
+    );
+    expect(body.model).toBe("gpt-6.1-sol");
+    expect(body.service_tier).toBeUndefined();
+  });
+
+  it("keeps client fast normalization on a base model", () => {
+    const body = new CodexExecutor().transformRequest(
+      "gpt-reserve",
+      { model: "gpt-reserve", input: "hi", service_tier: "fast" },
+      true,
+      credentials
+    );
+    expect(body.service_tier).toBe("priority");
+  });
+});
