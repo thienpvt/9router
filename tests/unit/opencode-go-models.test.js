@@ -66,7 +66,7 @@ function pickTransport(provider, sourceFormat, alias, model) {
 describe("OpenCode Go model catalog", () => {
   it("matches the official model IDs", () => {
     const ids = (PROVIDER_MODELS["opencode-go"] || []).map((m) => m.id).sort();
-    expect(ids).toEqual([...CHAT_ONLY, ...CLAUDE_CAPABLE, ...RESPONSES_CAPABLE, ...CLAUDE_ONLY].sort());
+    expect(ids).toEqual([...CHAT_ONLY, ...CLAUDE_CAPABLE, ...RESPONSES_CAPABLE, ...CLAUDE_ONLY, "jev-1.14"].sort());
   });
 
   it("registers deepseek-v4.1-flash as DeepSeek V4.1 Flash with [openai] format", () => {
