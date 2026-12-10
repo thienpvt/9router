@@ -138,6 +138,8 @@ export const GEMINI_NATIVE_TTS_FETCH_TIMEOUT_MS = envMs("GEMINI_NATIVE_TTS_FETCH
 // Default token limits
 export const DEFAULT_MAX_TOKENS = 64000;
 export const DEFAULT_MIN_TOKENS = 32000;
+export const MUSE_EMBER_MODEL = "muse-ember-1.1-free";
+export const MUSE_EMBER_MIN_OUTPUT_TOKENS = 16_384;
 
 export const TOKEN_SAVER_HEADER = "x-9router-token-saver";
 

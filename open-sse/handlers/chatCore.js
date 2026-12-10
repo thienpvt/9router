@@ -11,7 +11,7 @@ import { getModelTargetFormat, getModelSupportedFormats, isValidModel, getModelS
 import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
-import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
+import { HTTP_STATUS, MUSE_EMBER_MODEL, MUSE_EMBER_MIN_OUTPUT_TOKENS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
 import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { getExecutor } from "../executors/index.js";
@@ -231,6 +231,11 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     customToolNames = translatedBody._customToolNames;
     delete translatedBody._customToolNames;
     translatedBody.model = stripThinkingSuffix(upstreamModel);
+    if (provider === "opencode-go" && translatedBody.model === MUSE_EMBER_MODEL && sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.OPENAI) {
+      const budget = Math.max(translatedBody.max_tokens ?? 0, MUSE_EMBER_MIN_OUTPUT_TOKENS);
+      translatedBody.max_tokens = budget;
+      if (stream && log?.line) reqLogger.traceMuseTurn = summary => log.line(reqTag, "[MUSE_TURN]", `model=${MUSE_EMBER_MODEL} max_tokens=${budget} ${summary}`);
+    }
     stripContinuityFields(translatedBody);
   }
 

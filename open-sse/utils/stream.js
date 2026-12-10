@@ -1,5 +1,6 @@
 import { translateResponse, initState } from "../translator/index.js";
 import { FORMATS } from "../translator/formats.js";
+import { OPENAI_FINISH } from "../translator/schema/finishReasons.js";
 import { PROVIDERS } from "../config/providers.js";
 import { liftReasoningAliases, normalizeMistralContent } from "../translator/concerns/reasoning.js";
 import { trackPendingRequest, appendRequestLog } from "@/lib/usageDb.js";
@@ -98,6 +99,21 @@ export function createSSEStream(options = {}) {
   let streamDoneSent = false;  // track duplicate [DONE] across transform + flush
   let finalized = false;
   let completionFlushTimer = null;
+  const museTrace = reqLogger?.traceMuseTurn ? { toolCall: false, upstreamError: false, logged: false } : null;
+
+  function traceMuseChunk(chunk, translated, outcome = "terminal") {
+    if (museTrace.logged) return;
+    const choice = chunk?.choices?.[0];
+    museTrace.toolCall ||= Boolean(choice?.delta?.tool_calls?.length);
+    museTrace.upstreamError ||= Boolean(chunk?.error);
+    const stop = translated?.find(item => item?.type === "message_delta")?.delta?.stop_reason;
+    if (!stop && chunk !== null) return;
+    museTrace.logged = true;
+    // Never log free-form upstream strings, tool names, arguments, or message content.
+    const raw = choice?.finish_reason;
+    const finish = !raw ? "none" : (Object.values(OPENAI_FINISH).includes(raw) || raw === "error") ? raw : "other";
+    reqLogger.traceMuseTurn(`finish_reason=${finish} tool_call=${museTrace.toolCall} stop_reason=${stop || "none"} upstream_error=${museTrace.upstreamError} outcome=${outcome}`);
+  }
 
   // Lane quirk: upstream streams thinking under the OpenRouter aliases
   // (`reasoning` / `reasoning_details[]`) instead of reasoning_content — OpenCode
@@ -149,6 +165,9 @@ export function createSSEStream(options = {}) {
   };
 
   return new TransformStream({
+    cancel() {
+      if (museTrace) traceMuseChunk(null, null, "interrupted");
+    },
     transform(chunk, controller) {
       if (!ttftAt) ttftAt = Date.now();
       const text = decoder.decode(chunk, { stream: true });
@@ -429,6 +448,7 @@ export function createSSEStream(options = {}) {
 
         // Translate: targetFormat -> openai -> sourceFormat
         const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+        if (museTrace) traceMuseChunk(parsed, translated);
 
         // Log OpenAI intermediate chunks (if available)
         if (translated?._openaiIntermediate) {
@@ -545,6 +565,7 @@ export function createSSEStream(options = {}) {
             if (extracted) state.usage = mergeUsage(state.usage, extracted);
 
             const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+            if (museTrace) traceMuseChunk(parsed, translated);
 
             if (translated?._openaiIntermediate) {
               for (const item of translated._openaiIntermediate) {
@@ -565,6 +586,7 @@ export function createSSEStream(options = {}) {
         }
 
         const flushed = translateResponse(targetFormat, sourceFormat, null, state);
+        if (museTrace) traceMuseChunk(null, flushed, "eof");
 
         if (flushed?._openaiIntermediate) {
           for (const item of flushed._openaiIntermediate) {
