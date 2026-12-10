@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { getExecutor } from "../../open-sse/executors/index.js";
+import { MistralExecutor } from "../../open-sse/executors/mistral.js";
 import { DefaultExecutor } from "../../open-sse/executors/default.js";
 
 describe("Mistral Vibe allowance metadata quirk", () => {
-  const executor = new DefaultExecutor("mistral");
+  const executor = getExecutor("mistral");
+
+  it("uses the dedicated Mistral executor", () => {
+    expect(executor).toBeInstanceOf(MistralExecutor);
+  });
 
   it("injects metadata.call_source=vibe_code without mutating input", () => {
     const body = { model: "mistral-large-latest", messages: [{ role: "user", content: "hi" }] };

@@ -19,9 +19,6 @@ export default {
     thinkingFormat: "openai",
     quirks: {
       dropClientMetadata: true,
-      // Mistral routes Vibe-scoped API keys to `vibe_budget` (instead of `api_budget` / 2303)
-      // only when `metadata.call_source` is `"vibe_code"`.
-      defaultMetadata: { call_source: "vibe_code" },
     },
   },
   models: [
