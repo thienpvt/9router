@@ -1,9 +1,13 @@
 name: mirror-to-gitlab
 on: [push, delete, create]
+concurrency:
+  group: mirror-gitlab
+  cancel-in-progress: false
 jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - run: git push --mirror "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/thienpvt/9router.git"
+      - run: |
+          git clone --mirror "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" repo.git
+          cd repo.git
+          git push --mirror "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/thienpvt/9router.git"
