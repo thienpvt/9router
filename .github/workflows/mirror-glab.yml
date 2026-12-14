@@ -6,4 +6,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: git push --mirror "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/group/project.git"
+      - run: git push --mirror "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/thienpvt/9router.git"
